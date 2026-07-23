@@ -1,0 +1,418 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Techfest '26 | Into The CyberVerse</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js & GSAP CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #030712;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #06b6d4;
+            border-radius: 3px;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: auto;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-white font-sans antialiased selection:bg-cyan-500 selection:text-black overflow-x-hidden">
+
+    <!-- 3D Canvas -->
+    <canvas id="webgl"></canvas>
+
+    <!-- Scroll Progress Bar -->
+    <div id="progress" class="fixed top-0 left-0 h-1 bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-purple-600 z-50 transition-all duration-75" style="width: 0%;"></div>
+
+    <!-- Header Navigation -->
+    <header class="fixed top-0 left-0 right-0 z-40 flex justify-between items-center px-8 py-5 glass-panel border-b-0">
+        <div class="flex items-center gap-2 font-mono text-xl font-bold tracking-wider text-cyan-400">
+            <span class="inline-block w-3 h-3 rounded-full bg-cyan-400 animate-ping"></span> TECHFEST '26
+        </div>
+        <nav class="hidden md:flex gap-8 text-sm font-mono tracking-wider text-slate-300">
+            <a href="#hero" class="hover:text-cyan-400 transition-colors">01. HOME</a>
+            <a href="#events" class="hover:text-cyan-400 transition-colors">02. EVENTS</a>
+            <a href="#register" class="hover:text-cyan-400 transition-colors">03. REGISTER</a>
+        </nav>
+    </header>
+
+    <!-- Interactive HUD Controls -->
+    <div class="fixed bottom-6 left-6 z-40 glass-panel p-4 rounded-2xl flex flex-col gap-3 text-xs font-mono border border-white/10 shadow-2xl">
+        <span class="text-cyan-400 font-bold tracking-wider">// 3D CORE HUD CONTROLS</span>
+        <div class="flex items-center gap-3">
+            <button id="morphBtn" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-500/40 hover:bg-cyan-500/40 transition">
+                MORPH CORE SHAPE
+            </button>
+            <button id="warpBtn" class="px-3 py-1.5 rounded-lg bg-fuchsia-500/20 border border-fuchsia-500/40 hover:bg-fuchsia-500/40 transition">
+                BOOST TUNNEL WARP
+            </button>
+        </div>
+        <div class="flex items-center justify-between text-slate-400 pt-1">
+            <span>FPS: <span id="fpsCount" class="text-white">60</span></span>
+            <span>WARP VELOCITY: <span id="warpVal" class="text-white">1.0x</span></span>
+        </div>
+    </div>
+
+    <!-- 3D Cursor Node Label Tooltip -->
+    <div id="tooltip" class="fixed pointer-events-none opacity-0 transition-opacity duration-200 z-50 px-3 py-1.5 rounded-md glass-panel text-xs font-mono text-cyan-300 border border-cyan-500/40 shadow-lg">
+        [NODE DATA]
+    </div>
+
+    <!-- Hero Section -->
+    <section id="hero" class="h-screen flex flex-col justify-center items-center text-center px-4 relative pointer-events-none">
+        <div class="pointer-events-auto flex flex-col items-center">
+            <span class="px-4 py-1.5 rounded-full text-xs font-mono bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 mb-6 backdrop-blur-sm">
+                ⚡ ASIA'S LARGEST SCIENCE & TECH FESTIVAL
+            </span>
+            <h1 class="text-6xl md:text-8xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-200 to-cyan-400 max-w-4xl">
+                INTO THE CYBER VERSE
+            </h1>
+            <p class="mt-4 text-slate-400 max-w-xl text-lg font-light">
+                Hover, drag, and morph the 3D core. Click floating event nodes to inspect details or trigger warp speed.
+            </p>
+        </div>
+
+        <div class="absolute bottom-10 flex flex-col items-center gap-2 text-slate-500 text-xs font-mono animate-bounce">
+            <span>SCROLL TO DIVE INTO THE TUNNEL</span>
+            ↓
+        </div>
+    </section>
+
+    <!-- Flagship Events Section -->
+    <section id="events" class="min-h-screen py-24 px-8 max-w-6xl mx-auto flex flex-col justify-center">
+        <h2 class="text-4xl font-bold font-mono text-cyan-400 mb-12 flex items-center gap-3">
+            // FLAGSHIP_EVENTS
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div onclick="openModal('Robowars', 'Heavyweight Combat Robotics Arena', '$10,000', 'Dec 18-20, 2026', 'Construct a 60kg remote-controlled battlebot. Full armor, active weapons, and cage combat rules apply.')"
+                 class="p-8 rounded-2xl glass-panel hover:border-cyan-400/50 transition-all duration-300 hover:-translate-y-2 group cursor-pointer">
+                <div class="text-cyan-400 font-mono text-3xl mb-4">01.</div>
+                <h3 class="text-2xl font-bold mb-2 group-hover:text-cyan-400 transition-colors">Robowars</h3>
+                <p class="text-slate-400 text-sm mb-6">Combat robotics arena. Custom heavyweight bots battling for supremacy.</p>
+                <span class="text-xs font-mono text-cyan-400 bg-cyan-950/80 px-3 py-1.5 rounded-full border border-cyan-800">
+                    Prize Pool: $10,000
+                </span>
+            </div>
+
+            <div onclick="openModal('CyberHack 24H', 'Autonomous AI & Web3 Prototype Challenge', '$8,000', 'Dec 19, 2026', '24-hour sprint to build autonomous AI agents or decentralized applications. Hardware provided on site.')"
+                 class="p-8 rounded-2xl glass-panel hover:border-fuchsia-400/50 transition-all duration-300 hover:-translate-y-2 group cursor-pointer">
+                <div class="text-fuchsia-400 font-mono text-3xl mb-4">02.</div>
+                <h3 class="text-2xl font-bold mb-2 group-hover:text-fuchsia-400 transition-colors">CyberHack 24H</h3>
+                <p class="text-slate-400 text-sm mb-6">Build next-gen AI & Web3 prototypes under 24 hours.</p>
+                <span class="text-xs font-mono text-fuchsia-400 bg-fuchsia-950/80 px-3 py-1.5 rounded-full border border-fuchsia-800">
+                    Prize Pool: $8,000
+                </span>
+            </div>
+
+            <div onclick="openModal('Valorant LAN', '5v5 Tactical FPS Championship', '$5,000', 'Dec 20, 2026', 'Open bracket tournament broadcast live. Double elimination bracket with 240Hz gaming rigs on stage.')"
+                 class="p-8 rounded-2xl glass-panel hover:border-purple-400/50 transition-all duration-300 hover:-translate-y-2 group cursor-pointer">
+                <div class="text-purple-400 font-mono text-3xl mb-4">03.</div>
+                <h3 class="text-2xl font-bold mb-2 group-hover:text-purple-400 transition-colors">Valorant LAN</h3>
+                <p class="text-slate-400 text-sm mb-6">Tactical shooter esports tournament broadcasted live worldwide.</p>
+                <span class="text-xs font-mono text-purple-400 bg-purple-950/80 px-3 py-1.5 rounded-full border border-purple-800">
+                    Prize Pool: $5,000
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Registration Call to Action -->
+    <section id="register" class="h-screen flex flex-col justify-center items-center text-center px-4">
+        <div class="p-12 rounded-3xl glass-panel max-w-2xl w-full shadow-2xl">
+            <h2 class="text-4xl font-extrabold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-fuchsia-500">
+                CLAIM YOUR PASS
+            </h2>
+            <p class="text-slate-400 mb-8">Join over 100,000+ tech enthusiasts at Techfest 2026.</p>
+            <button onclick="alert('Registration sequence initialized!')" class="w-full md:w-auto px-10 py-4 rounded-xl bg-gradient-to-r from-cyan-500 to-fuchsia-600 font-bold hover:opacity-90 transition-all duration-200 shadow-lg shadow-cyan-500/25 active:scale-95">
+                REGISTER NOW
+            </button>
+        </div>
+    </section>
+
+    <!-- Interactive Details Modal -->
+    <div id="eventModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="glass-panel p-8 rounded-3xl max-w-lg w-full relative border border-cyan-500/30 shadow-[0_0_50px_rgba(0,255,255,0.2)]">
+            <button onclick="closeModal()" class="absolute top-6 right-6 text-slate-400 hover:text-white text-xl font-mono">✕</button>
+            <span class="text-xs font-mono text-cyan-400 uppercase tracking-widest">// EVENT DOSSIER</span>
+            <h3 id="modalTitle" class="text-3xl font-extrabold my-2 text-white">---</h3>
+            <p id="modalSub" class="text-slate-300 font-medium text-sm mb-4">---</p>
+            <div class="space-y-3 mb-6 text-sm text-slate-400">
+                <div><strong class="text-white">Schedule:</strong> <span id="modalDate">---</span></div>
+                <div><strong class="text-white">Prize Pool:</strong> <span id="modalPrize" class="text-cyan-400 font-mono">---</span></div>
+                <div><strong class="text-white">Overview:</strong> <p id="modalDesc" class="mt-1 leading-relaxed text-slate-300">---</p></div>
+            </div>
+            <button onclick="alert('Enrolled into event successfully!'); closeModal();" class="w-full py-3.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 font-bold text-slate-950 transition">
+                CONFIRM ENROLLMENT
+            </button>
+        </div>
+    </div>
+
+    <!-- 3D Logic Engine -->
+    <script>
+        // --- 1. Three.js Setup & Renderer ---
+        const canvas = document.getElementById('webgl');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x030712, 0.04);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 0, 8);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        // --- 2. Lighting ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const lightCyan = new THREE.PointLight(0x00f0ff, 3, 25);
+        lightCyan.position.set(6, 6, 6);
+        scene.add(lightCyan);
+
+        const lightPink = new THREE.PointLight(0xff00aa, 3, 25);
+        lightPink.position.set(-6, -6, -6);
+        scene.add(lightPink);
+
+        // --- 3. Dynamic 3D Core with Morphable Geometries ---
+        const geometries = [
+            new THREE.IcosahedronGeometry(1.8, 12),
+            new THREE.TorusKnotGeometry(1.2, 0.4, 100, 16),
+            new THREE.OctahedronGeometry(2, 2)
+        ];
+        let currentGeoIdx = 0;
+
+        const coreMaterial = new THREE.MeshStandardMaterial({
+            color: 0x7928ca,
+            wireframe: true,
+            roughness: 0.1,
+            metalness: 0.9,
+            emissive: 0x00f0ff,
+            emissiveIntensity: 0.3
+        });
+
+        const coreMesh = new THREE.Mesh(geometries[0], coreMaterial);
+        scene.add(coreMesh);
+
+        // --- 4. Interactive Nodes with Tooltip Metadata ---
+        const nodes = [];
+        const nodeData = [
+            { name: 'Robowars', color: 0x00ffff, pos: [-3.8, 1.5, -2], sub: 'Heavyweight Combat Robotics Arena', prize: '$10,000', date: 'Dec 18-20, 2026', desc: 'Construct a 60kg remote-controlled battlebot.' },
+            { name: 'CyberHack 24H', color: 0xff00aa, pos: [3.8, -1, -2], sub: 'Autonomous AI & Web3 Prototype Challenge', prize: '$8,000', date: 'Dec 19, 2026', desc: '24-hour sprint to build autonomous AI agents.' },
+            { name: 'Valorant LAN', color: 0x7000ff, pos: [-2.8, -2.8, -3], sub: '5v5 Tactical FPS Championship', prize: '$5,000', date: 'Dec 20, 2026', desc: 'Open bracket tournament broadcast live.' }
+        ];
+
+        nodeData.forEach((data) => {
+            const geo = new THREE.OctahedronGeometry(0.75, 0);
+            const mat = new THREE.MeshStandardMaterial({
+                color: data.color,
+                wireframe: true,
+                emissive: data.color,
+                emissiveIntensity: 0.7
+            });
+            const node = new THREE.Mesh(geo, mat);
+            node.position.set(...data.pos);
+            node.userData = data;
+            scene.add(node);
+            nodes.push(node);
+        });
+
+        // --- 5. 3D Warp Starfield Tunnel ---
+        const starCount = 3000;
+        const starGeo = new THREE.BufferGeometry();
+        const starPositions = new Float32Array(starCount * 3);
+
+        for (let i = 0; i < starCount * 3; i += 3) {
+            starPositions[i] = (Math.random() - 0.5) * 50;
+            starPositions[i + 1] = (Math.random() - 0.5) * 50;
+            starPositions[i + 2] = (Math.random() - 0.5) * 80;
+        }
+
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMat = new THREE.PointsMaterial({ color: 0x00f0ff, size: 0.06, transparent: true, opacity: 0.8 });
+        const starField = new THREE.Points(starGeo, starMat);
+        scene.add(starField);
+
+        // --- 6. Raycasting & Tooltips ---
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        let mouseX = 0, mouseY = 0;
+        const tooltip = document.getElementById('tooltip');
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            mouseX = e.clientX / window.innerWidth - 0.5;
+            mouseY = e.clientY / window.innerHeight - 0.5;
+
+            tooltip.style.left = `${e.clientX + 15}px`;
+            tooltip.style.top = `${e.clientY + 15}px`;
+        });
+
+        window.addEventListener('click', () => {
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects([...nodes, coreMesh]);
+            if (intersects.length > 0) {
+                const hit = intersects[0].object;
+                if (hit === coreMesh) {
+                    gsap.to(coreMesh.scale, { x: 1.5, y: 1.5, z: 1.5, duration: 0.25, yoyo: true, repeat: 1 });
+                } else if (hit.userData.name) {
+                    const d = hit.userData;
+                    openModal(d.name, d.sub, d.prize, d.date, d.desc);
+                }
+            }
+        });
+
+        // --- 7. HUD Operations & Controls ---
+        let warpMultiplier = 1.0;
+
+        document.getElementById('morphBtn').addEventListener('click', () => {
+            currentGeoIdx = (currentGeoIdx + 1) % geometries.length;
+            coreMesh.geometry.dispose();
+            coreMesh.geometry = geometries[currentGeoIdx];
+            gsap.fromTo(coreMesh.scale, { x: 0.5, y: 0.5, z: 0.5 }, { x: 1, y: 1, z: 1, duration: 0.5, ease: "back.out(1.7)" });
+        });
+
+        document.getElementById('warpBtn').addEventListener('click', () => {
+            warpMultiplier = warpMultiplier === 1.0 ? 3.5 : 1.0;
+            document.getElementById('warpVal').innerText = `${warpMultiplier.toFixed(1)}x`;
+        });
+
+        // Modal Control Functions
+        window.openModal = function (title, sub, prize, date, desc) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalSub').innerText = sub;
+            document.getElementById('modalPrize').innerText = prize;
+            document.getElementById('modalDate').innerText = date;
+            document.getElementById('modalDesc').innerText = desc;
+            const modal = document.getElementById('eventModal');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+        };
+
+        window.closeModal = function () {
+            const modal = document.getElementById('eventModal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+        };
+
+        // --- 8. GSAP Scroll Flight & Speed Control ---
+        gsap.registerPlugin(ScrollTrigger);
+
+        gsap.timeline({
+            scrollTrigger: {
+                trigger: "body",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: 1.2
+            }
+        })
+            .to(camera.position, { z: 4, y: -2, x: 2 })
+            .to(coreMesh.rotation, { x: Math.PI * 2, y: Math.PI * 2 }, 0)
+            .to(camera.position, { z: 2, y: -6, x: 0 })
+            .to(coreMaterial, { emissiveIntensity: 1 }, 0);
+
+        window.addEventListener('scroll', () => {
+            const totalScroll = document.documentElement.scrollHeight - window.innerHeight;
+            const scrolled = (window.scrollY / totalScroll) * 100;
+            document.getElementById('progress').style.width = `${scrolled}%`;
+        });
+
+        // --- 9. Animation Engine Loop & FPS Tracking ---
+        const clock = new THREE.Clock();
+        let frameCount = 0, lastTime = performance.now();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+
+            // FPS Monitor
+            frameCount++;
+            const now = performance.now();
+            if (now - lastTime >= 1000) {
+                document.getElementById('fpsCount').innerText = frameCount;
+                frameCount = 0;
+                lastTime = now;
+            }
+
+            // 3D Core Motion
+            coreMesh.rotation.x = elapsedTime * 0.4 + mouseY * 0.8;
+            coreMesh.rotation.y = elapsedTime * 0.6 + mouseX * 0.8;
+
+            // Floating Nodes Animation
+            nodes.forEach((node, i) => {
+                node.rotation.y += 0.015;
+                node.position.y += Math.sin(elapsedTime * 2.5 + i) * 0.003;
+            });
+
+            // Particle Tunnel Velocity Acceleration
+            const positions = starField.geometry.attributes.position.array;
+            for (let i = 2; i < starCount * 3; i += 3) {
+                positions[i] += 0.08 * warpMultiplier;
+                if (positions[i] > 30) positions[i] = -50;
+            }
+            starField.geometry.attributes.position.needsUpdate = true;
+
+            // Raycast Target Selection
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects([...nodes, coreMesh]);
+
+            if (intersects.length > 0) {
+                const target = intersects[0].object;
+                document.body.style.cursor = 'pointer';
+                if (target.userData.name) {
+                    tooltip.innerText = `// NODE: ${target.userData.name.toUpperCase()}`;
+                    tooltip.style.opacity = '1';
+                } else {
+                    tooltip.innerText = `// DYNAMIC CORE [CLICK TO PULSE]`;
+                    tooltip.style.opacity = '1';
+                }
+            } else {
+                document.body.style.cursor = 'default';
+                tooltip.style.opacity = '0';
+            }
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // --- 10. Responsive Resizing ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
